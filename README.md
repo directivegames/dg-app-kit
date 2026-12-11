@@ -1,8 +1,9 @@
 # dg-app-kit
 
-Shared release machinery for Directive Games' Rust desktop apps (grit, periscope, model-viewer):
+Shared release machinery and UI for Directive Games' Rust desktop apps (grit, periscope, model-viewer, winnow):
 
 - **[`dg-update`](crates/dg-update)**: self-update from the app's GitHub releases. Windows: an Inno Setup installer. macOS: a disk image, swapped in at restart. Linux: a `.tar.gz` with `install.sh`. Every download is checked against the release's `SHA256SUMS.txt`, and checked again right before it is installed.
+- **[`dg-ui`](crates/dg-ui)**: the UI the GPUI apps share: the colour themes, and the update offer as a status-bar line. What the offer says at each step is `dg_update::Updater`'s, so an app on another UI (model-viewer's egui) says the same.
 - **[`dg-dist`](crates/dg-dist)**: `cargo xtask dist`. It builds the release, stages it with the README, licences and third-party notices, signs it, notarizes it on macOS, and makes the installer under the name `dg-update` looks for.
 - **GitHub Actions** in [`.github/actions`](.github/actions):
   - `apple-signing` imports the Developer ID certificate;
@@ -27,18 +28,16 @@ dg_update::app_spec! {
 ```
 
 ```rust
-// in the app
+// in a GPUI app: the themes, and the update line in the status bar
 const SPEC: dg_update::AppSpec = include!("../../app-spec.rs");
 
-if SPEC.checks_enabled() {
-    if let Some(release) = dg_update::check(&SPEC)? {
-        let target = dg_update::locate(&SPEC)?;
-        let staged = dg_update::download(&SPEC, &release, &target, &dg_update::user_downloads(), |_, _| {})?;
-        // later, when the user restarts:
-        dg_update::relaunch(&SPEC, &target, &staged, &Default::default(), &[])?;
-    }
-}
+dg_ui::theme::register(cx);                       // once, at start
+dg_ui::theme::apply(Appearance::System, None, None, window, cx);
+let updates = cx.new(|cx| dg_ui::update::UpdateStatus::new(&SPEC, "Grit", cx));
+// .child(updates) in the status bar; a "Check for Updates…" menu item sends dg_ui::update::CheckForUpdates
 ```
+
+An app on another UI draws `dg_update::Updater::line()` itself, and passes the clicks to `Updater::run`. Without a UI, `dg_update::update_cli` is the `--update` flag.
 
 ```rust
 // xtask/src/main.rs
@@ -96,15 +95,16 @@ To try a change in an app before it is published, add this to the app's `Cargo.t
 [patch.crates-io]
 dg-update = { path = "../dg-app-kit/crates/dg-update" }
 dg-dist = { path = "../dg-app-kit/crates/dg-dist" }
+dg-ui = { path = "../dg-app-kit/crates/dg-ui" }
 ```
 
 ## Release
 
-Both crates share one version and are published together.
+The crates share one version and are published together.
 
 1. Set `version` in `[workspace.package]` and in the `dg-update` entry of `[workspace.dependencies]`, and add a `## <version> (<date>)` section to `CHANGELOG.md`.
 2. Try the release in one app with `[patch.crates-io]`.
-3. Push a `v<version>` tag. `publish.yml` runs the checks, then publishes `dg-update` and `dg-dist` with crates.io Trusted Publishing, and creates the GitHub release.
+3. Push a `v<version>` tag. `publish.yml` runs the checks, then publishes `dg-update`, `dg-dist` and `dg-ui` with crates.io Trusted Publishing, and creates the GitHub release.
 
 The first publish of each crate is done by hand with a crates.io token. After it, add the `directivegames/dg-app-kit-maintainers` team as owner (`cargo owner --add github:directivegames:dg-app-kit-maintainers <crate>`), and set up Trusted Publishing for `publish.yml` in each crate's settings.
 

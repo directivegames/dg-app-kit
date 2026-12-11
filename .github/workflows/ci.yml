@@ -79,6 +79,13 @@ jobs:
           rustup component add clippy
           rustup target add wasm32-unknown-unknown
           rustc --version
+      # GPUI's own libraries, for dg-ui.
+      - name: Linux libraries
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq libxkbcommon-dev libxkbcommon-x11-dev libwayland-dev \
+            libx11-xcb-dev libxcb1-dev libfontconfig-dev libfreetype-dev libvulkan-dev libssl-dev
       - uses: actions/cache@v6
         with:
           path: |
@@ -104,6 +111,12 @@ jobs:
         run: |
           rustup update stable --no-self-update
           rustup default stable
+      # GPUI's own libraries, for dg-ui.
+      - name: Linux libraries
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq libxkbcommon-dev libxkbcommon-x11-dev libwayland-dev \
+            libx11-xcb-dev libxcb1-dev libfontconfig-dev libfreetype-dev libvulkan-dev libssl-dev
       - run: cargo publish --workspace --dry-run --locked
 
   fixture:

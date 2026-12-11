@@ -12,7 +12,9 @@
 //!    way, after checking its SHA-256 again. On macOS the app bundle is
 //!    replaced only then, at restart.
 //!
-//! [`update_cli`] does all of this for a `--update` command-line flag.
+//! [`update_cli`] does all of this for a `--update` command-line flag, and
+//! [`Updater`] for an app's window: what the update offer says at each step,
+//! the same in every app.
 //! Everything blocks, so apps run it on a thread of their own. Only https is
 //! used, redirects included. Builds check only when made by `cargo xtask
 //! dist` (see [`AppSpec::checks_enabled`]).
@@ -40,6 +42,7 @@ client! {
     mod error;
     pub mod github;
     mod install;
+    pub mod updater;
 
     pub use client::{check, download, update_cli, user_downloads};
     pub use error::Error;
@@ -48,4 +51,5 @@ client! {
         Install, Scope, Setup, Show, Staged, cleanup, install, locate, relaunch, verify,
     };
     pub use semver::Version;
+    pub use updater::Updater;
 }

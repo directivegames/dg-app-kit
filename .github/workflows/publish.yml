@@ -1,8 +1,8 @@
-# Publishes dg-update and then dg-dist to crates.io for a v* tag, after the
+# Publishes dg-update, dg-dist and then dg-ui to crates.io for a v* tag, after the
 # checks pass. The tag must match [workspace.package] version and
 # CHANGELOG.md must have notes for it. Publishing uses crates.io Trusted
 # Publishing (an OIDC token for this workflow), so no API token is stored
-# here; set it up on crates.io for both crates after their first publish.
+# here; set it up on crates.io for each crate after its first publish.
 
 name: Publish
 
@@ -32,6 +32,12 @@ jobs:
         run: |
           rustup update stable --no-self-update
           rustup default stable
+      # GPUI's own libraries, to build dg-ui before it is published.
+      - name: Linux libraries
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq libxkbcommon-dev libxkbcommon-x11-dev libwayland-dev \
+            libx11-xcb-dev libxcb1-dev libfontconfig-dev libfreetype-dev libvulkan-dev libssl-dev
       - uses: rust-lang/crates-io-auth-action@v1
         id: auth
       - name: Publish
@@ -40,6 +46,7 @@ jobs:
         run: |
           cargo publish --locked -p dg-update
           cargo publish --locked -p dg-dist
+          cargo publish --locked -p dg-ui
       - name: GitHub release
         env:
           GH_TOKEN: ${{ github.token }}
