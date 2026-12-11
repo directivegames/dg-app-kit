@@ -1,10 +1,19 @@
 name: Inno Setup
 description: Installs Inno Setup 6 on a Windows runner that lacks it, for cargo xtask dist.
+inputs:
+  version:
+    description: The Chocolatey package version to install, e.g. 6.7.1. Default: the latest.
+    required: false
+    default: ""
 runs:
   using: composite
   steps:
     - shell: pwsh
+      env:
+        INNO_VERSION: ${{ inputs.version }}
       run: |
         if (-not (Test-Path "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe")) {
-          choco install innosetup --yes --no-progress
+          $pin = @()
+          if ($env:INNO_VERSION) { $pin = @("--version", $env:INNO_VERSION) }
+          choco install innosetup @pin --yes --no-progress
         }
