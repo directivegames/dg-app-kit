@@ -1,0 +1,63 @@
+name: Apple signing certificate
+description: >
+  Imports a Developer ID Application certificate into a temporary keychain
+  and sets SIGN_IDENTITY for the following steps, so cargo xtask dist (and
+  the app's bundle.sh) sign with it. Without the secrets the app is signed
+  ad hoc; on a v* tag that is an error. Notarization is not done here: pass
+  APPLE_ID, APPLE_TEAM_ID and APPLE_APP_SPECIFIC_PASSWORD to the build
+  step alone.
+inputs:
+  certificate:
+    description: The .p12 certificate, base64 (secrets.APPLE_CERTIFICATE).
+    required: false
+    default: ""
+  certificate-password:
+    description: Its password (secrets.APPLE_CERTIFICATE_PASSWORD).
+    required: false
+    default: ""
+  team-id:
+    description: The Apple team the certificate belongs to (secrets.APPLE_TEAM_ID).
+    required: false
+    default: ""
+outputs:
+  identity:
+    description: The codesign identity, or empty when signing ad hoc.
+    value: ${{ steps.import.outputs.identity }}
+runs:
+  using: composite
+  steps:
+    - id: import
+      shell: bash
+      env:
+        P12: ${{ inputs.certificate }}
+        P12_PASSWORD: ${{ inputs.certificate-password }}
+        TEAM: ${{ inputs.team-id }}
+      run: |
+        if [ -z "$P12" ] || [ -z "$TEAM" ]; then
+          if [[ "$GITHUB_REF" == refs/tags/v* ]]; then
+            echo "::error::a release needs the APPLE_CERTIFICATE, APPLE_CERTIFICATE_PASSWORD and APPLE_TEAM_ID secrets"
+            exit 1
+          fi
+          echo "::warning::no signing certificate: the app is signed ad hoc"
+          echo "identity=" >> "$GITHUB_OUTPUT"
+          exit 0
+        fi
+        keychain="$RUNNER_TEMP/signing.keychain-db"
+        password="$(uuidgen)"
+        echo "$P12" | base64 --decode > "$RUNNER_TEMP/signing.p12"
+        security create-keychain -p "$password" "$keychain"
+        security set-keychain-settings -lut 21600 "$keychain"
+        security unlock-keychain -p "$password" "$keychain"
+        security import "$RUNNER_TEMP/signing.p12" -k "$keychain" -P "$P12_PASSWORD" -T /usr/bin/codesign
+        security set-key-partition-list -S apple-tool:,apple:,codesign: -s -k "$password" "$keychain" > /dev/null
+        security list-keychains -d user -s "$keychain" $(security list-keychains -d user | tr -d '"')
+        rm "$RUNNER_TEMP/signing.p12"
+        security find-identity -v -p codesigning "$keychain"
+        identity=$(security find-identity -v -p codesigning "$keychain" | sed -n "s/.*\"\(Developer ID Application: .*($TEAM)\)\"/\1/p" | head -n 1)
+        if [ -z "$identity" ]; then
+          echo "::error::the certificate has no Developer ID Application identity for team $TEAM"
+          exit 1
+        fi
+        echo "SIGN_IDENTITY=$identity" >> "$GITHUB_ENV"
+        echo "SIGN_KEYCHAIN=$keychain" >> "$GITHUB_ENV"
+        echo "identity=$identity" >> "$GITHUB_OUTPUT"

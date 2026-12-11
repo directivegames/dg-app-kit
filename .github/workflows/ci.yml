@@ -1,0 +1,158 @@
+# Checks every pull request and every push to main: formatting, clippy with
+# warnings as errors, the tests and the docs on Windows, macOS and Linux;
+# the crates without default features and on wasm32; a publish dry run;
+# and the fixture app, packaged with dg-dist and checked against dg-update
+# on each platform.
+
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+  workflow_call:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+env:
+  CARGO_TERM_COLOR: always
+  CARGO_INCREMENTAL: 0
+
+jobs:
+  fmt:
+    name: Format
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - name: Rust toolchain
+        run: |
+          rustup update stable --no-self-update
+          rustup default stable
+          rustup component add rustfmt
+      - run: cargo fmt --all --check
+      - run: cargo fmt --all --check --manifest-path fixture/Cargo.toml
+
+  check:
+    name: Clippy, tests and docs (${{ matrix.name }})
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: Windows
+            os: windows-latest
+          - name: macOS
+            os: macos-latest
+          - name: Linux
+            os: ubuntu-latest
+    runs-on: ${{ matrix.os }}
+    env:
+      RUSTDOCFLAGS: -D warnings
+    steps:
+      - uses: actions/checkout@v7
+      - name: Rust toolchain
+        run: |
+          rustup update stable --no-self-update
+          rustup default stable
+          rustup component add clippy
+          rustup target add wasm32-unknown-unknown
+          rustc --version
+      - uses: actions/cache@v6
+        with:
+          path: |
+            ~/.cargo/registry/index
+            ~/.cargo/registry/cache
+            target
+          key: ci-${{ runner.os }}-${{ hashFiles('Cargo.lock') }}
+          restore-keys: ci-${{ runner.os }}-
+      - run: cargo clippy --workspace --all-targets --locked -- -D warnings
+      - run: cargo test --workspace --locked
+      - name: Without the client feature
+        run: cargo clippy -p dg-update --no-default-features --locked -- -D warnings
+      - name: On wasm32 (the crate is the spec only)
+        run: cargo clippy -p dg-update --target wasm32-unknown-unknown --locked -- -D warnings
+      - run: cargo doc --workspace --no-deps --locked
+
+  package:
+    name: Publish dry run
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - name: Rust toolchain
+        run: |
+          rustup update stable --no-self-update
+          rustup default stable
+      - run: cargo publish --workspace --dry-run --locked
+
+  fixture:
+    name: Fixture app (${{ matrix.name }})
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: Windows
+            os: windows-latest
+            asset: hello-0.1.0-windows-x64-setup.exe
+          - name: macOS
+            os: macos-latest
+            asset: hello-0.1.0-macos-arm64.dmg
+          - name: Linux
+            os: ubuntu-latest
+            asset: hello-0.1.0-linux-x64.tar.gz
+    runs-on: ${{ matrix.os }}
+    defaults:
+      run:
+        shell: bash
+        working-directory: fixture
+    steps:
+      - uses: actions/checkout@v7
+      - name: Rust toolchain
+        run: |
+          rustup update stable --no-self-update
+          rustup default stable
+          rustup target add aarch64-apple-darwin || true
+      - if: runner.os == 'Windows'
+        uses: ./.github/actions/inno-setup
+      - name: cargo xtask dist
+        run: cargo xtask dist
+      - name: The installer has the name the updater looks for
+        run: |
+          ls -l target/dist
+          test -f "target/dist/${{ matrix.asset }}"
+      - name: Install and run (Windows)
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          $setup = "target\dist\${{ matrix.asset }}"
+          Start-Process $setup -ArgumentList '/VERYSILENT','/SUPPRESSMSGBOXES','/NORESTART','/SP-','/CURRENTUSER' -Wait
+          $exe = "$env:LOCALAPPDATA\Programs\Hello\hello.exe"
+          & $exe --version | Tee-Object version.txt
+          if (-not (Select-String -Quiet -Pattern '^hello 0\.1\.0$' version.txt)) { throw 'wrong version' }
+          if (-not (Select-String -Quiet -Pattern 'checks updates: true' version.txt)) { throw 'a dist build must check for updates' }
+          if (-not (Test-Path "$env:LOCALAPPDATA\Programs\Hello\unins000.exe")) { throw 'no uninstaller' }
+          Start-Process "$env:LOCALAPPDATA\Programs\Hello\unins000.exe" -ArgumentList '/VERYSILENT','/SUPPRESSMSGBOXES' -Wait
+      - name: Open the disk image (macOS)
+        if: runner.os == 'macOS'
+        run: |
+          mkdir -p "$RUNNER_TEMP/mnt"
+          hdiutil attach -nobrowse -readonly -mountpoint "$RUNNER_TEMP/mnt" "target/dist/${{ matrix.asset }}"
+          "$RUNNER_TEMP/mnt/Hello.app/Contents/MacOS/hello" --version | tee version.txt
+          grep -qx "hello 0.1.0" version.txt
+          grep -q "checks updates: true" version.txt
+          test -f "$RUNNER_TEMP/mnt/README.txt"
+          hdiutil detach "$RUNNER_TEMP/mnt"
+      - name: Install with install.sh (Linux)
+        if: runner.os == 'Linux'
+        run: |
+          mkdir -p "$RUNNER_TEMP/unpacked"
+          tar -xzf "target/dist/${{ matrix.asset }}" -C "$RUNNER_TEMP/unpacked"
+          sh "$RUNNER_TEMP/unpacked/hello-0.1.0-linux-x64/install.sh" --prefix "$RUNNER_TEMP/prefix"
+          "$RUNNER_TEMP/prefix/bin/hello" --version | tee version.txt
+          grep -qx "hello 0.1.0" version.txt
+          grep -q "checks updates: true" version.txt
+          test -x "$RUNNER_TEMP/prefix/lib/hello/uninstall.sh"

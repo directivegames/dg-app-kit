@@ -1,0 +1,19 @@
+name: Check the release version
+description: >
+  Fails unless the tag (without its leading v) equals the version in
+  [workspace.package] of Cargo.toml and CHANGELOG.md has notes for it.
+  Run it in the repository root after actions/checkout.
+inputs:
+  version:
+    description: The version to check, without a leading v. Default: the tag being built.
+    required: false
+    default: ""
+runs:
+  using: composite
+  steps:
+    - shell: bash
+      env:
+        VERSION: ${{ inputs.version }}
+      run: |
+        version="${VERSION:-${GITHUB_REF_NAME#v}}"
+        bash "$GITHUB_ACTION_PATH/check-version.sh" "$version"

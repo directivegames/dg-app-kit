@@ -1,0 +1,17 @@
+# A tiny app packaged and updated with the kit, for the kit's own CI: it
+# checks that what dg-dist makes is what dg-update looks for, on each
+# platform. Not part of the kit's workspace or of any published crate.
+[workspace]
+members = ["hello", "xtask"]
+resolver = "3"
+
+[workspace.package]
+version = "0.1.0"
+edition = "2024"
+license = "MIT OR Apache-2.0"
+repository = "https://github.com/directivegames/dg-app-kit"
+publish = false
+
+[workspace.dependencies]
+dg-update = { path = "../crates/dg-update" }
+dg-dist = { path = "../crates/dg-dist" }

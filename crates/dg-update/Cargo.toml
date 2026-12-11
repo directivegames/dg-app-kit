@@ -1,0 +1,38 @@
+[package]
+name = "dg-update"
+description = "Self-update for desktop apps from their GitHub releases: Inno Setup on Windows, disk images on macOS, install.sh tarballs on Linux."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+authors.workspace = true
+readme = "README.md"
+keywords = ["update", "self-update", "github", "desktop", "installer"]
+categories = ["development-tools"]
+
+[features]
+default = ["client"]
+# Checking, downloading and installing. Without it, only the app spec and
+# the release file names (for packaging tools such as dg-dist).
+client = ["dep:dunce", "dep:semver", "dep:serde_json", "dep:sha2", "dep:ureq", "dep:windows-registry"]
+
+[target.'cfg(not(target_arch = "wasm32"))'.dependencies]
+dunce = { workspace = true, optional = true }
+semver = { workspace = true, optional = true }
+serde_json = { workspace = true, optional = true }
+sha2 = { workspace = true, optional = true }
+ureq = { workspace = true, optional = true }
+
+[target.'cfg(windows)'.dependencies]
+windows-registry = { workspace = true, optional = true }
+
+[dev-dependencies]
+tempfile.workspace = true
+
+[lints]
+workspace = true
+
+[package.metadata.docs.rs]
+targets = ["x86_64-pc-windows-msvc", "aarch64-apple-darwin", "x86_64-unknown-linux-gnu"]
+all-features = true

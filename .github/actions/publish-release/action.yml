@@ -1,0 +1,61 @@
+name: Publish a GitHub release
+description: >
+  Writes SHA256SUMS.txt for the release files, builds the notes from the
+  version's CHANGELOG.md section plus a downloads text, and creates the
+  release for the tag being built (a pre-release when the version has a
+  hyphen). Run it in a job with contents: write, after actions/checkout
+  (CHANGELOG.md is enough) and after downloading the installers into one
+  folder. The updater (dg-update) needs SHA256SUMS.txt and the file names
+  that dg-dist writes.
+inputs:
+  files:
+    description: Folder holding the release files (setup exes, disk images, tarballs).
+    required: false
+    default: dist
+  title:
+    description: The release title, before the version, e.g. "Grit".
+    required: true
+  downloads:
+    description: Markdown under "### Downloads". @VERSION@ is replaced by the version.
+    required: false
+    default: ""
+  token:
+    description: A token that may create releases.
+    required: false
+    default: ${{ github.token }}
+runs:
+  using: composite
+  steps:
+    - shell: bash
+      working-directory: ${{ inputs.files }}
+      run: |
+        shopt -s nullglob
+        files=(*-setup.exe *.dmg *.tar.gz)
+        if (( ${#files[@]} == 0 )); then
+          echo "::error::no release files in $PWD"
+          exit 1
+        fi
+        sha256sum "${files[@]}" > SHA256SUMS.txt
+        cat SHA256SUMS.txt
+    - shell: bash
+      env:
+        GH_TOKEN: ${{ inputs.token }}
+        FILES: ${{ inputs.files }}
+        TITLE: ${{ inputs.title }}
+        DOWNLOADS: ${{ inputs.downloads }}
+      run: |
+        tag="$GITHUB_REF_NAME"
+        version="${tag#v}"
+        prerelease=()
+        [[ $version == *-* ]] && prerelease=(--prerelease)
+        bash "$GITHUB_ACTION_PATH/release-notes.sh" "$version" > "$RUNNER_TEMP/notes.md"
+        if [[ -n "$DOWNLOADS" ]]; then
+          printf '\n### Downloads\n\n%s\n' "${DOWNLOADS//@VERSION@/$version}" >> "$RUNNER_TEMP/notes.md"
+        fi
+        shopt -s nullglob
+        gh release create "$tag" "$FILES"/*-setup.exe "$FILES"/*.dmg "$FILES"/*.tar.gz "$FILES"/SHA256SUMS.txt \
+          --repo "$GITHUB_REPOSITORY" \
+          --title "$TITLE $version" \
+          --notes-file "$RUNNER_TEMP/notes.md" \
+          --generate-notes \
+          "${prerelease[@]}"

@@ -1,0 +1,22 @@
+[package]
+name = "dg-dist"
+description = "`cargo xtask dist` for desktop apps: release build, staging, Inno Setup installer, signed and notarized macOS disk image, Linux tarball, third-party notices."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+authors.workspace = true
+readme = "README.md"
+keywords = ["xtask", "packaging", "installer", "notarization", "inno-setup"]
+categories = ["development-tools::build-utils"]
+
+[dependencies]
+dg-update.workspace = true
+serde_json.workspace = true
+
+[dev-dependencies]
+tempfile.workspace = true
+
+[lints]
+workspace = true

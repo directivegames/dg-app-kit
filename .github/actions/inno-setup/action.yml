@@ -1,0 +1,10 @@
+name: Inno Setup
+description: Installs Inno Setup 6 on a Windows runner that lacks it, for cargo xtask dist.
+runs:
+  using: composite
+  steps:
+    - shell: pwsh
+      run: |
+        if (-not (Test-Path "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe")) {
+          choco install innosetup --yes --no-progress
+        }
