@@ -28,6 +28,7 @@
 //! [`Platform`] are here.
 
 mod spec;
+pub mod updater;
 
 pub use spec::{AppSpec, DEFAULT_RECHECK, Platform, repo_from_url};
 
@@ -42,7 +43,6 @@ client! {
     mod error;
     pub mod github;
     mod install;
-    pub mod updater;
 
     pub use client::{check, download, update_cli, user_downloads};
     pub use error::Error;

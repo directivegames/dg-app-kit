@@ -7,8 +7,8 @@
 //! let status = cx.new(|cx| UpdateStatus::new(&SPEC, "Grit", cx));
 //! // In the status bar:
 //! h_flex().child(status.clone())
-//! // For a menu item or a key:
-//! .on_action(move |_: &CheckForUpdates, _, cx| status.read(cx).check())
+//! // The app menu: it checks wherever the focus is.
+//! MenuItem::action("Check for Updates…", CheckForUpdates)
 //! ```
 
 use std::ffi::OsString;
@@ -60,7 +60,8 @@ pub struct UpdateStatus {
 
 impl UpdateStatus {
     /// The update line of the app `spec` describes, called `title` on
-    /// screen. Builds that check do so now and every `spec.recheck`.
+    /// screen. Builds that check do so now and every `spec.recheck`. It
+    /// handles [`CheckForUpdates`] for the whole app; make one per app.
     pub fn new(spec: &'static AppSpec, title: &str, cx: &mut Context<Self>) -> Self {
         // The updater's threads ask for a redraw through this channel.
         let (tx, mut rx) = futures::channel::mpsc::unbounded::<()>();
@@ -68,6 +69,14 @@ impl UpdateStatus {
             let _ = tx.unbounded_send(());
         });
         updater.start();
+        // The menu item works wherever the focus is.
+        let this = cx.entity().downgrade();
+        let app: &mut App = cx;
+        app.on_action(move |_: &CheckForUpdates, cx| {
+            if let Some(this) = this.upgrade() {
+                this.read(cx).check();
+            }
+        });
         let redraw = cx.spawn(async move |this, cx| {
             while rx.next().await.is_some() {
                 if this.update(cx, |_, cx| cx.notify()).is_err() {

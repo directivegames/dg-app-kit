@@ -1,29 +1,10 @@
-//! The update offer that every app shows the same way: what to say and
-//! which buttons to show at each step, and the threads that check, download
-//! and install.
-//!
-//! An app makes one [`Updater`] with a `notify` callback that redraws it,
-//! and draws [`Updater::line`] where it shows updates (its status bar, say).
-//! A click on one of the line's [`Action`]s goes to [`Updater::run`].
-//!
-//! The rules:
-//!
-//! - Builds that check ([`AppSpec::checks_enabled`]) check at start and
-//!   every [`AppSpec::recheck`] after, without showing that they do. A check
-//!   that fails, or finds nothing newer, stays quiet: no network is normal.
-//! - A check the user asks for shows that it is checking, and what it found:
-//!   the latest version (for a few seconds), or why it failed.
-//! - A newer release is offered. Update downloads it, and Restart to update
-//!   installs it and starts the new version.
-//! - A copy that cannot update itself (a development build, say) offers the
-//!   release page instead, with the reason.
-//! - An automatic check never replaces a download, a ready update or a
-//!   failure on screen.
+//! The [`Updater`]: its state, its threads and its rules.
 
 use std::ffi::OsString;
 use std::sync::{Arc, Mutex, MutexGuard, Weak};
 use std::time::Duration;
 
+use super::{Action, Line, Next, Tone};
 use crate::{AppSpec, Error, Install, Release, Setup, Staged};
 
 /// How long "is the latest version" stays before the line goes back to the
@@ -65,83 +46,6 @@ pub enum State {
         /// Why.
         error: String,
     },
-}
-
-/// A button on the line.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum Action {
-    /// Check for updates now.
-    Check,
-    /// Download the release offered.
-    Update,
-    /// Open the release's page, for its notes.
-    WhatsNew,
-    /// Open the release's page, to download it by hand.
-    ReleasePage,
-    /// Install the downloaded release and start it.
-    Restart,
-    /// Do again what failed.
-    TryAgain,
-}
-
-impl Action {
-    /// The button's label.
-    pub fn label(self) -> &'static str {
-        match self {
-            Action::Check => "Check for updates",
-            Action::Update => "Update",
-            Action::WhatsNew => "What's new",
-            Action::ReleasePage => "Release page",
-            Action::Restart => "Restart to update",
-            Action::TryAgain => "Try again",
-        }
-    }
-
-    /// Whether it is the step the line is waiting for, drawn as the main
-    /// button.
-    pub fn is_primary(self) -> bool {
-        matches!(self, Action::Update | Action::Restart)
-    }
-}
-
-/// How the line's text looks.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum Tone {
-    /// Quiet: the version, a check or a download under way.
-    Muted,
-    /// News: a release to install.
-    Normal,
-    /// Something failed.
-    Danger,
-}
-
-/// What to show: a sentence and its buttons, in order.
-#[derive(Debug, Clone, PartialEq)]
-pub struct Line {
-    /// The sentence: "Grit 0.9.0 is available".
-    pub text: String,
-    /// How the sentence looks.
-    pub tone: Tone,
-    /// Something is under way: show a spinner.
-    pub busy: bool,
-    /// How far a download is, from 0 to 1.
-    pub progress: Option<f32>,
-    /// The buttons, in order.
-    pub actions: Vec<Action>,
-    /// More about the line, for a tooltip: why this copy cannot update
-    /// itself.
-    pub hint: Option<String>,
-}
-
-/// What the app does after [`Updater::run`].
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub enum Next {
-    /// Nothing: the updater carries on and calls `notify`.
-    Nothing,
-    /// Open this page in the browser.
-    Open(String),
-    /// Ask the user if needed, then call [`Updater::restart`].
-    Restart,
 }
 
 /// Checks, downloads and installs, for an app's UI. Cheap to clone; every
@@ -774,7 +678,11 @@ mod tests {
     #[test]
     fn a_release_is_downloaded_and_installed_by_a_restart() {
         let h = harness(installed());
-        h.fake.checks.lock().unwrap().push(Ok(Some(release("9.0.0"))));
+        h.fake
+            .checks
+            .lock()
+            .unwrap()
+            .push(Ok(Some(release("9.0.0"))));
         Inner::check(&h.updater.inner, false);
         let line = h.updater.line();
         assert_eq!(line.text, "Demo 9.0.0 is available");
@@ -791,7 +699,11 @@ mod tests {
         assert_eq!(h.updater.line().text, "Downloading Demo 9.0.0… 50%");
 
         // A check while downloading changes nothing.
-        h.fake.checks.lock().unwrap().push(Ok(Some(release("9.1.0"))));
+        h.fake
+            .checks
+            .lock()
+            .unwrap()
+            .push(Ok(Some(release("9.1.0"))));
         Inner::check(&h.updater.inner, false);
         assert!(matches!(h.updater.state(), State::Downloading { .. }));
 
@@ -806,7 +718,11 @@ mod tests {
     #[test]
     fn a_failed_download_says_why_and_tries_the_same_release_again() {
         let h = harness(installed());
-        h.fake.checks.lock().unwrap().push(Ok(Some(release("9.0.0"))));
+        h.fake
+            .checks
+            .lock()
+            .unwrap()
+            .push(Ok(Some(release("9.0.0"))));
         Inner::check(&h.updater.inner, false);
         let (tx, rx) = mpsc::channel();
         *h.fake.download.lock().unwrap() = Some(rx);
@@ -821,7 +737,11 @@ mod tests {
         assert_eq!(line.actions, [Action::TryAgain, Action::ReleasePage]);
 
         // An automatic check leaves the failure on screen.
-        h.fake.checks.lock().unwrap().push(Ok(Some(release("9.1.0"))));
+        h.fake
+            .checks
+            .lock()
+            .unwrap()
+            .push(Ok(Some(release("9.1.0"))));
         Inner::check(&h.updater.inner, false);
         assert!(matches!(h.updater.state(), State::UpdateFailed { .. }));
 
@@ -836,7 +756,11 @@ mod tests {
     #[test]
     fn a_copy_that_cannot_update_itself_offers_the_release_page() {
         let h = harness(Err("a development build".into()));
-        h.fake.checks.lock().unwrap().push(Ok(Some(release("9.0.0"))));
+        h.fake
+            .checks
+            .lock()
+            .unwrap()
+            .push(Ok(Some(release("9.0.0"))));
         Inner::check(&h.updater.inner, false);
         let line = h.updater.line();
         assert_eq!(line.actions, [Action::ReleasePage]);

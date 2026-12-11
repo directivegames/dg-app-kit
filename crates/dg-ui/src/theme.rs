@@ -4,6 +4,9 @@
 //!
 //! Call [`register`] once at start, and [`apply`] whenever the window opens
 //! or the user picks another theme.
+//!
+//! The colours are copied from each theme's published VS Code theme file by
+//! `gen_themes.py`, beside this crate's `Cargo.toml`.
 
 use gpui_kit::component::theme::{Theme, ThemeMode, ThemeRegistry};
 use gpui_kit::*;
