@@ -726,6 +726,16 @@ mod tests {
         }
     }
 
+    /// The uninstall entry's folder is compared with the running copy's.
+    #[cfg(windows)]
+    #[test]
+    fn the_same_folder_ignores_case_and_a_trailing_separator() {
+        let dir = std::env::temp_dir();
+        let upper = PathBuf::from(format!("{}\\", dir.to_string_lossy().to_uppercase()));
+        assert!(same_folder(&upper, &dir));
+        assert!(!same_folder(&dir.join("other"), &dir));
+    }
+
     #[test]
     fn a_copy_without_an_uninstall_entry_is_scoped_by_its_folder() {
         let Some(local) = std::env::var_os("LOCALAPPDATA").map(PathBuf::from) else {
