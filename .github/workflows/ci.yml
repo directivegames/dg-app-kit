@@ -37,6 +37,23 @@ jobs:
           rustup component add rustfmt
       - run: cargo fmt --all --check
       - run: cargo fmt --all --check --manifest-path fixture/Cargo.toml
+      # GitHub reads an action's file only when a workflow uses it, so a
+      # YAML mistake would first show in an app's release.
+      - name: The actions' files parse
+        run: |
+          python3 - <<'EOF'
+          import glob, sys, yaml
+          bad = 0
+          for f in sorted(glob.glob(".github/actions/*/action.yml")):
+              try:
+                  d = yaml.safe_load(open(f))
+                  assert isinstance(d, dict) and d.get("runs"), "no runs section"
+                  print("ok", f)
+              except Exception as e:
+                  print(f"::error file={f}::{e}")
+                  bad += 1
+          sys.exit(bad)
+          EOF
 
   check:
     name: Clippy, tests and docs (${{ matrix.name }})
