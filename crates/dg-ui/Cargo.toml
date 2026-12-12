@@ -1,6 +1,6 @@
 [package]
 name = "dg-ui"
-description = "The UI that Directive Games' GPUI desktop apps share: their colour themes and the update offer from dg-update."
+description = "The UI that Directive Games' GPUI desktop apps share: their colour themes, the theme picker, and the update offer from dg-update."
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true
@@ -15,10 +15,12 @@ include = ["src/**", "themes.json", "README.md"]
 [dependencies]
 dg-update = { workspace = true, features = ["client"] }
 futures = "0.3.31"
+serde = { version = "1.0.230", features = ["derive"] }
+serde_json.workspace = true
 gpui-kit = { version = "0.13.0", default-features = false, features = ["gpui-pre", "component"] }
 
 [dev-dependencies]
-serde_json.workspace = true
+tempfile.workspace = true
 
 [lints]
 workspace = true

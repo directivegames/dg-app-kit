@@ -3,7 +3,7 @@
 Shared release machinery and UI for Directive Games' Rust desktop apps (grit, periscope, model-viewer, winnow):
 
 - **[`dg-update`](crates/dg-update)**: self-update from the app's GitHub releases. Windows: an Inno Setup installer. macOS: a disk image, swapped in at restart. Linux: a `.tar.gz` with `install.sh`. Every download is checked against the release's `SHA256SUMS.txt`, and checked again right before it is installed.
-- **[`dg-ui`](crates/dg-ui)**: the UI the GPUI apps share: the colour themes, and the update offer as a status-bar line. What the offer says at each step is `dg_update::Updater`'s, so an app on another UI (model-viewer's egui) says the same.
+- **[`dg-ui`](crates/dg-ui)**: the UI the GPUI apps share: the colour themes, the theme button with its list (and the saved choice), and the update offer as a status-bar line. What the offer says at each step is `dg_update::Updater`'s, so an app on another UI (model-viewer's egui) says the same.
 - **[`dg-dist`](crates/dg-dist)**: `cargo xtask dist`. It builds the release, stages it with the README, licences and third-party notices, signs it, notarizes it on macOS, and makes the installer under the name `dg-update` looks for.
 - **GitHub Actions** in [`.github/actions`](.github/actions):
   - `apple-signing` imports the Developer ID certificate;
@@ -28,11 +28,13 @@ dg_update::app_spec! {
 ```
 
 ```rust
-// in a GPUI app: the themes, and the update line in the status bar
+// in a GPUI app: the themes, the theme button, and the update line in the status bar
 const SPEC: dg_update::AppSpec = include!("../../app-spec.rs");
 
-dg_ui::theme::register(cx);                       // once, at start
-dg_ui::theme::apply(Appearance::System, None, None, window, cx);
+// once, at start: the themes, and the choice saved in theme.json (or an older app's)
+dg_ui::theme::init(data_dir.join(dg_ui::theme::FILE), || None, cx);
+// in the main view: shows the saved choice, follows the system, saves a pick
+let themes = cx.new(|cx| dg_ui::theme_button::ThemeButton::new(window, cx));
 let updates = cx.new(|cx| dg_ui::update::UpdateStatus::new(&SPEC, "Grit", cx));
 // .child(updates) in the status bar; a "Check for Updates…" menu item sends dg_ui::update::CheckForUpdates
 ```
