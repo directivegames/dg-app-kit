@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.3.0 (2026-12-12)
 
 - `dg-ui`: `theme_button::ThemeButton`, the palette button and its list of themes from grit, now in every GPUI app: Match the system, then every light and dark theme, which the arrow keys show as they reach it. An app can add sections of its own (grit's skins).
 - `dg-ui`: the user's theme choice is kept by dg-ui, in `theme.json` in the app's data folder. `theme::init` replaces `theme::register`; it takes the file and what the app saved before, to carry it over.
