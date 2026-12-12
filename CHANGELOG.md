@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.4.0 (2026-12-12)
+
+- `dg-ui`: `status_bar::StatusBar`, the status bar every GPUI app lays out the same: the update offer at the left, the app's own items after it, and the theme button at the right, in the theme's status-bar colours.
+- `dg-ui`: `ThemeButton::in_status_bar` sizes the button for the bar and opens its list upwards.
+
 ## 0.3.0 (2026-12-12)
 
 - `dg-ui`: `theme_button::ThemeButton`, the palette button and its list of themes from grit, now in every GPUI app: Match the system, then every light and dark theme, which the arrow keys show as they reach it. An app can add sections of its own (grit's skins).

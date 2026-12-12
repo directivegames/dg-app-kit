@@ -8,9 +8,9 @@
 //! ```ignore
 //! dg_ui::theme::init(data_dir.join(dg_ui::theme::FILE), || None, cx);
 //! // In the main view's `new`, with the window:
-//! let themes = cx.new(|cx| ThemeButton::new(window, cx));
-//! // Where the button goes:
-//! div().child(themes.clone())
+//! let themes = cx.new(|cx| ThemeButton::new(window, cx).in_status_bar());
+//! // At the right of the status bar:
+//! StatusBar::new(updater.clone()).theme(themes.clone())
 //! ```
 //!
 //! The button shows the saved choice when it is made, shows it again when
@@ -84,6 +84,8 @@ pub struct ThemeButton {
     open: bool,
     tooltip: SharedString,
     size: Size,
+    /// The list's corner that meets the button.
+    anchor: Anchor,
     sections: Vec<Section>,
     _subscriptions: Vec<Subscription>,
 }
@@ -109,6 +111,7 @@ impl ThemeButton {
             open: false,
             tooltip: "Theme".into(),
             size: Size::default(),
+            anchor: Anchor::TopRight,
             sections: Vec::new(),
             _subscriptions: subscriptions,
         }
@@ -123,6 +126,14 @@ impl ThemeButton {
     /// The button's size, as other buttons beside it.
     pub fn size(mut self, size: impl Into<Size>) -> Self {
         self.size = size.into();
+        self
+    }
+
+    /// Sized for [`crate::status_bar::StatusBar`], with the list opening
+    /// upwards from the bottom of the window.
+    pub fn in_status_bar(mut self) -> Self {
+        self.size = Size::XSmall;
+        self.anchor = Anchor::BottomRight;
         self
     }
 
@@ -193,7 +204,7 @@ impl Render for ThemeButton {
         let picker = self.picker.clone();
         let this = cx.entity().downgrade();
         Popover::new("dg-theme-popover")
-            .anchor(Anchor::TopRight)
+            .anchor(self.anchor)
             .open(self.open)
             .on_open_change(move |open, window, cx| {
                 let _ = this.update(cx, |this, cx| {

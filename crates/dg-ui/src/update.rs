@@ -5,8 +5,8 @@
 //!
 //! ```ignore
 //! let status = cx.new(|cx| UpdateStatus::new(&SPEC, "Grit", cx));
-//! // In the status bar:
-//! h_flex().child(status.clone())
+//! // At the left of the status bar:
+//! StatusBar::new(status.clone())
 //! // The app menu: it checks wherever the focus is.
 //! MenuItem::action("Check for Updates…", CheckForUpdates)
 //! ```

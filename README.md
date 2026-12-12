@@ -28,15 +28,16 @@ dg_update::app_spec! {
 ```
 
 ```rust
-// in a GPUI app: the themes, the theme button, and the update line in the status bar
+// in a GPUI app: the themes, and the status bar with the update line and the theme button
 const SPEC: dg_update::AppSpec = include!("../../app-spec.rs");
 
 // once, at start: the themes, and the choice saved in theme.json (or an older app's)
 dg_ui::theme::init(data_dir.join(dg_ui::theme::FILE), || None, cx);
 // in the main view: shows the saved choice, follows the system, saves a pick
-let themes = cx.new(|cx| dg_ui::theme_button::ThemeButton::new(window, cx));
+let themes = cx.new(|cx| dg_ui::theme_button::ThemeButton::new(window, cx).in_status_bar());
 let updates = cx.new(|cx| dg_ui::update::UpdateStatus::new(&SPEC, "Grit", cx));
-// .child(updates) in the status bar; a "Check for Updates…" menu item sends dg_ui::update::CheckForUpdates
+// in render: dg_ui::status_bar::StatusBar::new(updates.clone()).child(...).theme(themes.clone())
+// a "Check for Updates…" menu item sends dg_ui::update::CheckForUpdates
 ```
 
 An app on another UI draws `dg_update::Updater::line()` itself, and passes the clicks to `Updater::run`. Without a UI, `dg_update::update_cli` is the `--update` flag.

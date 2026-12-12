@@ -5,10 +5,13 @@
 //!   the user's choice, kept in the app's `theme.json`.
 //! - [`theme_button`]: the palette button and the list of themes it opens.
 //! - [`update`]: the update offer, as a line for the status bar.
+//! - [`status_bar`]: the status bar along the bottom of the window: the
+//!   update offer at the left and the theme button at the right.
 //!
 //! It is built on GPUI Kit, which the apps use too: an app moves to a new
 //! GPUI Kit together with dg-ui.
 
+pub mod status_bar;
 pub mod theme;
 pub mod theme_button;
 pub mod update;

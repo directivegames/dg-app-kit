@@ -1,6 +1,6 @@
 [package]
 name = "dg-ui"
-description = "The UI that Directive Games' GPUI desktop apps share: their colour themes, the theme picker, and the update offer from dg-update."
+description = "The UI that Directive Games' GPUI desktop apps share: their colour themes, the theme picker, the update offer from dg-update, and the status bar that holds them."
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true
