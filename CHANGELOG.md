@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- `inno-setup` action: builds with Inno Setup 6.7.4 or later, downloaded from Inno Setup's GitHub release and checked by its SHA-256, since Chocolatey's package stops at 6.7.1. It replaces an older copy on the runner. `version` is now the lowest version to accept, and sets `ISCC`. Before 6.7.4, an admin Setup passed Windows' RedirectionGuard on to the app it started after an update, so the app could not follow links or junctions the user made.
+
 ## 0.5.0 (2026-12-12)
 
 - `dg-ui`: `zoom`, the size of the whole UI, the same in every GPUI app: Ctrl (Cmd on macOS) with +, = or Shift+= makes it larger, with − smaller, and with 0 puts it back to 100%, in 10% steps from 60% to 200%. `zoom::init` binds the keys and handles them in every window, and keeps the size in `zoom.json` in the app's data folder (it takes what the app saved before, to carry it over). `zoom::upx` sizes an app's own fixed lengths with it.

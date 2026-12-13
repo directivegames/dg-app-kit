@@ -1,8 +1,12 @@
 name: Inno Setup
-description: Installs Inno Setup 6 on a Windows runner that lacks it, for cargo xtask dist.
+description: "Makes sure a Windows runner has Inno Setup 6 at `version` or later, for cargo xtask dist, and sets ISCC to it."
 inputs:
   version:
-    description: "The Chocolatey package version to install, e.g. 6.7.1. Default: the latest."
+    description: "The lowest Inno Setup 6 version to build with. An older or missing copy is replaced by this version from Inno Setup's GitHub release. Default: 6.7.4, the first whose Setup no longer passes RedirectionGuard on to an app it starts as the user."
+    required: false
+    default: "6.7.4"
+  sha256:
+    description: "The SHA-256 of innosetup-<version>.exe. Needed only for a version this action does not know."
     required: false
     default: ""
 runs:
@@ -11,9 +15,56 @@ runs:
     - shell: pwsh
       env:
         INNO_VERSION: ${{ inputs.version }}
+        INNO_SHA256: ${{ inputs.sha256 }}
       run: |
-        if (-not (Test-Path "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe")) {
-          $pin = @()
-          if ($env:INNO_VERSION) { $pin = @("--version", $env:INNO_VERSION) }
-          choco install innosetup @pin --yes --no-progress
+        $ErrorActionPreference = 'Stop'
+        # Chocolatey's innosetup package stops at 6.7.1, so new versions come
+        # from the GitHub release, checked against these hashes.
+        $known = @{
+          '6.7.4' = 'a549929319f9120716677c685535ca4671e4b937b5fdc87e2585f32d8eb30e8c'
         }
+        $want = [version]$env:INNO_VERSION
+        $iscc = "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe"
+        # ISCC.exe has no version resource, so the version is the one Setup
+        # wrote to the uninstall entry, or else the compiler DLL's.
+        function Get-InnoVersion {
+          if (-not (Test-Path $iscc)) { return $null }
+          $texts = @()
+          foreach ($key in 'HKLM:\SOFTWARE\WOW6432Node\Microsoft\Windows\CurrentVersion\Uninstall\Inno Setup 6_is1',
+                           'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\Inno Setup 6_is1') {
+            $entry = Get-ItemProperty $key -ErrorAction SilentlyContinue
+            if ($entry) { $texts += "$($entry.DisplayVersion)" }
+          }
+          $dll = Join-Path (Split-Path $iscc) 'ISCmplr.dll'
+          if (Test-Path $dll) { $texts += (Get-Item $dll).VersionInfo.ProductVersion }
+          Write-Host "Inno Setup versions found: $($texts -join ', ')"
+          foreach ($text in $texts) {
+            if ($text -match '^(\d+)\.(\d+)\.(\d+)' -and [int]$Matches[1] -gt 0) {
+              return [version]::new([int]$Matches[1], [int]$Matches[2], [int]$Matches[3])
+            }
+          }
+          return $null
+        }
+        $have = Get-InnoVersion
+        if ($have -and $have -ge $want) {
+          Write-Host "Inno Setup $have is already installed."
+        } else {
+          $sha = if ($env:INNO_SHA256) { $env:INNO_SHA256 } else { $known[$env:INNO_VERSION] }
+          if (-not $sha) { throw "Pass sha256 for Inno Setup $env:INNO_VERSION." }
+          $tag = 'is-' + ($env:INNO_VERSION -replace '\.', '_')
+          $file = "innosetup-$env:INNO_VERSION.exe"
+          $setup = Join-Path $env:RUNNER_TEMP $file
+          Invoke-WebRequest "https://github.com/jrsoftware/issrc/releases/download/$tag/$file" -OutFile $setup
+          $got = (Get-FileHash $setup -Algorithm SHA256).Hash
+          if ($got -ne $sha) { throw "$file has SHA-256 $got, not $sha." }
+          $old = if ($have) { "$have" } else { 'none' }
+          $p = Start-Process $setup -ArgumentList '/VERYSILENT', '/SUPPRESSMSGBOXES', '/NORESTART', '/SP-', '/ALLUSERS' -Wait -PassThru
+          if ($p.ExitCode -ne 0) { throw "$file failed with exit code $($p.ExitCode)." }
+          $have = Get-InnoVersion
+          if (-not $have -or $have -lt $want) {
+            Get-ChildItem $env:ProgramFiles, ${env:ProgramFiles(x86)} -Filter 'Inno Setup*' -Directory | ForEach-Object { Write-Host "Found $($_.FullName)" }
+            throw "Inno Setup $want did not install; found '$have'."
+          }
+          Write-Host "Installed Inno Setup $have (before: $old)."
+        }
+        "ISCC=$iscc" | Out-File $env:GITHUB_ENV -Append -Encoding utf8

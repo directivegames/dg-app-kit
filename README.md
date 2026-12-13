@@ -7,7 +7,7 @@ Shared release machinery and UI for Directive Games' Rust desktop apps (grit, pe
 - **[`dg-dist`](crates/dg-dist)**: `cargo xtask dist`. It builds the release, stages it with the README, licences and third-party notices, signs it, notarizes it on macOS, and makes the installer under the name `dg-update` looks for.
 - **GitHub Actions** in [`.github/actions`](.github/actions):
   - `apple-signing` imports the Developer ID certificate;
-  - `inno-setup` installs Inno Setup on a Windows runner;
+  - `inno-setup` makes sure a Windows runner has Inno Setup 6.7.4 or later (a newer `version` with its `sha256`), and sets `ISCC` to it. Older Setups pass Windows' RedirectionGuard on to the app they start after an update, which then cannot follow links or junctions the user made;
   - `check-version` checks that a tag matches `Cargo.toml` and that `CHANGELOG.md` has notes for it;
   - `publish-release` writes `SHA256SUMS.txt` and creates the GitHub release from `CHANGELOG.md`.
 
