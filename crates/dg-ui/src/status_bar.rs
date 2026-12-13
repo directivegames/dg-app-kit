@@ -1,6 +1,8 @@
 //! The status bar along the bottom of the window, laid out the same in every
 //! app: the update offer at the left, then what the app has to say, and the
-//! theme button at the right.
+//! theme button at the right. When the UI is not at 100% (see
+//! [`crate::zoom`]), its size shows before the theme button, as a button
+//! that puts it back.
 //!
 //! ```ignore
 //! let updater = cx.new(|cx| UpdateStatus::new(&SPEC, "Grit", cx));
@@ -11,15 +13,18 @@
 //!     .theme(self.themes.clone())
 //! ```
 
-use gpui_kit::component::{ActiveTheme as _, h_flex};
+use gpui_kit::component::button::{Button, ButtonVariants as _};
+use gpui_kit::component::{ActiveTheme as _, Sizable as _, h_flex};
 use gpui_kit::prelude::FluentBuilder as _;
 use gpui_kit::*;
 
 use crate::theme_button::ThemeButton;
 use crate::update::UpdateStatus;
+use crate::zoom;
 
 /// The status bar: [`UpdateStatus`] first, the app's own items after it,
-/// [`StatusBar::end_child`] items at the right, and the theme button last.
+/// [`StatusBar::end_child`] items at the right, then the UI size when it is
+/// not 100%, and the theme button last.
 #[derive(IntoElement)]
 pub struct StatusBar {
     update: Entity<UpdateStatus>,
@@ -72,6 +77,8 @@ impl StatusBar {
 
 impl RenderOnce for StatusBar {
     fn render(self, _: &mut Window, cx: &mut App) -> impl IntoElement {
+        let scale = zoom::scale();
+        let zoomed = zoom::is_on(cx) && scale != 1.;
         let theme = cx.theme();
         h_flex()
             .flex_none()
@@ -95,6 +102,22 @@ impl RenderOnce for StatusBar {
                     .children(self.items),
             )
             .children(self.end)
+            .when(zoomed, |bar| {
+                bar.child(
+                    Button::new("dg-ui-zoom")
+                        .label(format!("{:.0}%", scale * 100.))
+                        .ghost()
+                        .xsmall()
+                        .tooltip(format!(
+                            "UI size ({m} + and {m} −). Click for 100%.",
+                            m = zoom::MODIFIER
+                        ))
+                        .on_click(|_, _, cx| {
+                            // A failed save keeps the size for this run.
+                            let _ = zoom::set(1., cx);
+                        }),
+                )
+            })
             .children(self.theme)
     }
 }

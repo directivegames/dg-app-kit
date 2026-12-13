@@ -33,6 +33,9 @@ const SPEC: dg_update::AppSpec = include!("../../app-spec.rs");
 
 // once, at start: the themes, and the choice saved in theme.json (or an older app's)
 dg_ui::theme::init(data_dir.join(dg_ui::theme::FILE), || None, cx);
+// once, at start: Ctrl (Cmd) with +, − and 0 size the UI, kept in zoom.json
+dg_ui::zoom::init(data_dir.join(dg_ui::zoom::FILE), || None, cx);
+// the app's own fixed sizes follow it: div().h(dg_ui::zoom::upx(28.))
 // in the main view: shows the saved choice, follows the system, saves a pick
 let themes = cx.new(|cx| dg_ui::theme_button::ThemeButton::new(window, cx).in_status_bar());
 let updates = cx.new(|cx| dg_ui::update::UpdateStatus::new(&SPEC, "Grit", cx));

@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.5.0 (2026-12-12)
+
+- `dg-ui`: `zoom`, the size of the whole UI, the same in every GPUI app: Ctrl (Cmd on macOS) with +, = or Shift+= makes it larger, with − smaller, and with 0 puts it back to 100%, in 10% steps from 60% to 200%. `zoom::init` binds the keys and handles them in every window, and keeps the size in `zoom.json` in the app's data folder (it takes what the app saved before, to carry it over). `zoom::upx` sizes an app's own fixed lengths with it.
+- `dg-ui`: `StatusBar` shows the UI size before the theme button when it is not 100%, as a button that puts it back.
+
 ## 0.4.0 (2026-12-12)
 
 - `dg-ui`: `status_bar::StatusBar`, the status bar every GPUI app lays out the same: the update offer at the left, the app's own items after it, and the theme button at the right, in the theme's status-bar colours.

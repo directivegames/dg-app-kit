@@ -7,6 +7,8 @@
 //! - [`update`]: the update offer, as a line for the status bar.
 //! - [`status_bar`]: the status bar along the bottom of the window: the
 //!   update offer at the left and the theme button at the right.
+//! - [`zoom`]: the size of the whole UI, changed with Ctrl (Cmd) and + or −,
+//!   and kept in the app's `zoom.json`.
 //!
 //! It is built on GPUI Kit, which the apps use too: an app moves to a new
 //! GPUI Kit together with dg-ui.
@@ -15,3 +17,4 @@ pub mod status_bar;
 pub mod theme;
 pub mod theme_button;
 pub mod update;
+pub mod zoom;
