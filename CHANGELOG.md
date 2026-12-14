@@ -1,7 +1,8 @@
 # Changelog
 
-## Unreleased
+## 0.6.0 (2026-12-14)
 
+- `dg-ui`: `window`, where the main window opens, the same in every GPUI app: where it was when the app last closed, at that size, and maximized if it was. A place no longer on any screen opens in the middle of the main screen, at its size. `window::bounds` gives the window's options from `window.json` in the app's data folder (it takes what the app saved before, to carry it over), and `window::keep` saves the place once the window stops moving, and when the app quits.
 - `inno-setup` action: builds with Inno Setup 6.7.4 or later, downloaded from Inno Setup's GitHub release and checked by its SHA-256, since Chocolatey's package stops at 6.7.1. It replaces an older copy on the runner. `version` is now the lowest version to accept, and sets `ISCC`. Before 6.7.4, an admin Setup passed Windows' RedirectionGuard on to the app it started after an update, so the app could not follow links or junctions the user made.
 
 ## 0.5.0 (2026-12-12)

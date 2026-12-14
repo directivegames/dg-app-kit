@@ -36,6 +36,10 @@ dg_ui::theme::init(data_dir.join(dg_ui::theme::FILE), || None, cx);
 // once, at start: Ctrl (Cmd) with +, − and 0 size the UI, kept in zoom.json
 dg_ui::zoom::init(data_dir.join(dg_ui::zoom::FILE), || None, cx);
 // the app's own fixed sizes follow it: div().h(dg_ui::zoom::upx(28.))
+// the main window opens where it was, maximized if it was, kept in window.json
+let file = data_dir.join(dg_ui::window::FILE);
+// WindowOptions { window_bounds: Some(dg_ui::window::bounds(&file, size(px(1280.), px(800.)), || None, cx)), .. }
+// in the main view's new: dg_ui::window::keep(file, window, cx);
 // in the main view: shows the saved choice, follows the system, saves a pick
 let themes = cx.new(|cx| dg_ui::theme_button::ThemeButton::new(window, cx).in_status_bar());
 let updates = cx.new(|cx| dg_ui::update::UpdateStatus::new(&SPEC, "Grit", cx));
