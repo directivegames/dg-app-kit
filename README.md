@@ -3,7 +3,7 @@
 Shared release machinery and UI for Directive Games' Rust desktop apps (grit, periscope, model-viewer, winnow):
 
 - **[`dg-update`](crates/dg-update)**: self-update from the app's GitHub releases. Windows: an Inno Setup installer. macOS: a disk image, swapped in at restart. Linux: a `.tar.gz` with `install.sh`. Every download is checked against the release's `SHA256SUMS.txt`, and checked again right before it is installed.
-- **[`dg-ui`](crates/dg-ui)**: the UI the GPUI apps share: the colour themes, the theme button with its list (and the saved choice), and the update offer as a status-bar line. What the offer says at each step is `dg_update::Updater`'s, so an app on another UI (model-viewer's egui) says the same.
+- **[`dg-ui`](crates/dg-ui)**: the UI the GPUI apps share: the colour themes, the theme button with its list (and the saved choice), and the update offer as a status-bar line. What the offer says at each step is `dg_update::Updater`'s, so an app on another UI (model-viewer's egui) says the same. The themes and the theme button also come for egui apps, with the `egui` feature.
 - **[`dg-dist`](crates/dg-dist)**: `cargo xtask dist`. It builds the release, stages it with the README, licences and third-party notices, signs it, notarizes it on macOS, and makes the installer under the name `dg-update` looks for.
 - **GitHub Actions** in [`.github/actions`](.github/actions):
   - `apple-signing` imports the Developer ID certificate;

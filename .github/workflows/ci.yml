@@ -100,7 +100,13 @@ jobs:
         run: cargo clippy -p dg-update --no-default-features --locked -- -D warnings
       - name: On wasm32 (the crate is the spec only)
         run: cargo clippy -p dg-update --target wasm32-unknown-unknown --locked -- -D warnings
-      - run: cargo doc --workspace --no-deps --locked
+      # The workspace builds dg-ui for the GPUI apps only.
+      - name: dg-ui for the egui apps
+        run: |
+          cargo clippy -p dg-ui --no-default-features --features egui --all-targets --locked -- -D warnings
+          cargo clippy -p dg-ui --no-default-features --features egui --target wasm32-unknown-unknown --locked -- -D warnings
+          cargo test -p dg-ui --no-default-features --features egui --locked
+      - run: cargo doc --workspace --no-deps --locked --features dg-ui/egui
 
   package:
     name: Publish dry run

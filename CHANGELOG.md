@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- `dg-ui`: the themes and the theme button for egui apps (`egui_theme` and `egui_theme_button`), with the same 20 themes, the same list and keys, and the same `theme.json` as the GPUI apps. Turn on the `egui` feature and leave out the default ones, which now hold everything for GPUI: `dg-ui = { version = "…", default-features = false, features = ["egui"] }`. GPUI apps change nothing. An egui app that has no light theme saved shows GitHub Light.
+
 ## 0.6.0 (2026-12-14)
 
 - `dg-ui`: `window`, where the main window opens, the same in every GPUI app: where it was when the app last closed, at that size, and maximized if it was. A place no longer on any screen opens in the middle of the main screen, at its size. `window::bounds` gives the window's options from `window.json` in the app's data folder (it takes what the app saved before, to carry it over), and `window::keep` saves the place once the window stops moving, and when the app quits.
