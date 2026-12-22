@@ -1,8 +1,8 @@
 # Changelog
 
-## Unreleased
+## 0.7.0 (2026-12-22)
 
-- `dg-ui`: the themes and the theme button for egui apps (`egui_theme` and `egui_theme_button`), with the same 20 themes, the same list and keys, and the same `theme.json` as the GPUI apps. Turn on the `egui` feature and leave out the default ones, which now hold everything for GPUI: `dg-ui = { version = "…", default-features = false, features = ["egui"] }`. GPUI apps change nothing. An egui app that has no light theme saved shows GitHub Light.
+- `dg-ui`: the themes and the theme button for egui apps (`egui_theme` and `egui_theme_button`), with the same 20 themes, the same list and keys, and the same `theme.json` as the GPUI apps. Turn on the `egui` feature and leave out the default ones, which now hold everything for GPUI: `dg-ui = { version = "0.7", default-features = false, features = ["egui"] }`. GPUI apps change nothing. An egui app that has no light theme saved shows GitHub Light.
 
 ## 0.6.0 (2026-12-14)
 

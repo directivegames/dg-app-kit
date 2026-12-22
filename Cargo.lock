@@ -1203,7 +1203,7 @@ dependencies = [
 
 [[package]]
 name = "dg-dist"
-version = "0.6.0"
+version = "0.7.0"
 dependencies = [
  "dg-update",
  "serde_json",
@@ -1212,7 +1212,7 @@ dependencies = [
 
 [[package]]
 name = "dg-ui"
-version = "0.6.0"
+version = "0.7.0"
 dependencies = [
  "dg-update",
  "egui",
@@ -1225,7 +1225,7 @@ dependencies = [
 
 [[package]]
 name = "dg-update"
-version = "0.6.0"
+version = "0.7.0"
 dependencies = [
  "dunce",
  "semver",
