@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.8.0 (2026-12-22)
+
+- `dg-ui`: the update offer for egui apps (`egui_update`), the same as in the GPUI apps. `UpdateStatus` holds the updater, draws the line and does what its buttons say; the app only handles Restart to update. `update_line` draws a line alone, for an app that keeps the `Updater` itself or has a web version. When the bar is too narrow the text is cut short and the buttons stay.
+- `dg-ui`: in egui apps the quieter text (`Colors::muted`) is a little stronger, as it was too faint to read in some themes, such as Nord.
+- `dg-ui`: the `egui` feature now brings `dg-update`, so an egui app that uses both moves them to this version together.
+
 ## 0.7.0 (2026-12-22)
 
 - `dg-ui`: the themes and the theme button for egui apps (`egui_theme` and `egui_theme_button`), with the same 20 themes, the same list and keys, and the same `theme.json` as the GPUI apps. Turn on the `egui` feature and leave out the default ones, which now hold everything for GPUI: `dg-ui = { version = "0.7", default-features = false, features = ["egui"] }`. GPUI apps change nothing. An egui app that has no light theme saved shows GitHub Light.

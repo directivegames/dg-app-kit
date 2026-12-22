@@ -136,7 +136,8 @@ impl Entry {
                 popup: get("popover.background"),
                 border: get("border"),
                 text,
-                muted: get("muted.foreground"),
+                // As it is, some themes' is too faint to read at small sizes.
+                muted: mix(get("muted.foreground"), text, 0.25),
                 button,
                 // Some themes give a button the same colour in every state.
                 button_hover: mix(button, text, 0.08),

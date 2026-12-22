@@ -1,6 +1,6 @@
 [package]
 name = "dg-ui"
-description = "The UI that Directive Games' desktop apps share: their colour themes and the theme picker, for GPUI and egui, and for GPUI the update offer from dg-update, the UI size on Ctrl + and −, the status bar that holds them, and where the main window opens."
+description = "The UI that Directive Games' desktop apps share: their colour themes, the theme picker and the update offer from dg-update, for GPUI and egui, and for GPUI the UI size on Ctrl + and −, the status bar that holds them, and where the main window opens."
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true
@@ -19,8 +19,8 @@ all-features = true
 default = ["gpui"]
 # Everything for the GPUI apps, on GPUI Kit.
 gpui = ["dep:dg-update", "dep:futures", "dep:gpui-kit"]
-# The themes and the theme button for the egui apps.
-egui = ["dep:egui"]
+# The themes, the theme button and the update offer for the egui apps.
+egui = ["dep:dg-update", "dep:egui"]
 
 [dependencies]
 dg-update = { workspace = true, features = ["client"], optional = true }

@@ -1,6 +1,6 @@
 # dg-ui
 
-The UI that Directive Games' desktop apps share. Most of it is for GPUI apps, on [GPUI Kit](https://crates.io/crates/gpui-kit); the themes and the theme button also come [for egui apps](#egui-apps).
+The UI that Directive Games' desktop apps share. Most of it is for GPUI apps, on [GPUI Kit](https://crates.io/crates/gpui-kit); the themes, the theme button and the update offer also come [for egui apps](#egui-apps).
 
 - **`theme`**: the colour themes (GitHub Dark and Light, One Dark, Dracula, Nord, Solarized and more), with GitHub Dark as the dark theme, and the user's choice, kept in `theme.json` in the app's data folder.
 - **`theme_button`**: the palette button and the list it opens: Match the system, then every light and dark theme, shown as the arrow keys reach them. It shows the saved choice, follows the system, and saves what the user picks. An app can add sections of its own.
@@ -29,29 +29,37 @@ fn main() {
 
 ## egui apps
 
-The same themes, list and `theme.json`, without GPUI:
+The same themes, list, `theme.json` and update offer, without GPUI:
 
 ```toml
-dg-ui = { version = "0.7", default-features = false, features = ["egui"] }
+dg-ui = { version = "0.8", default-features = false, features = ["egui"] }
 ```
 
 - **`egui_theme`**: the themes as egui colours. egui's own widgets get them; for what the app draws itself, `egui_theme::current(ctx)` gives the theme on screen, with its colours by what they are for.
 - **`egui_theme_button`**: the palette button and its list.
+- **`egui_update`**: the update offer as a line for the status bar. `UpdateStatus` holds the updater and does what the buttons say; `update_line` draws a line alone, also in a web version.
 
 ```rust
 use dg_ui::egui_theme_button::{ThemeButton, ThemeEvent};
+use dg_ui::egui_update::{UpdateEvent, UpdateStatus};
 
 // Once, at start: shows the saved choice.
 let mut themes = ThemeButton::new(data_dir.join(dg_ui::egui_theme::FILE), || None, &ctx).in_status_bar();
+let updates = UpdateStatus::new(&SPEC, "My App", &ctx);
 
-// Every frame, at the right of the status bar:
+// Every frame, at the left and at the right of the status bar:
 if let Some(ThemeEvent::SaveFailed(text)) = themes.show(ui) { /* tell the user */ }
+if let Some(UpdateEvent::Restart) = updates.show(ui) {
+    // Ask about unsaved work, then quit if this says so:
+    updates.restart(&dg_update::Setup::default(), &[]);
+}
 ```
 
-While `themes.is_open()`, leave the arrow keys, Enter and Escape to the list. An app that runs egui without eframe also has to do two things for its window:
+While `themes.is_open()`, leave the arrow keys, Enter and Escape to the list. An app that runs egui without eframe also has to do three things for its window:
 
 - pass `ViewportCommand::SetTheme` from egui's output on to the window, so the title bar matches;
-- give egui the system's light or dark setting (`RawInput::system_theme`) at start, so Match the system is right from the first frame.
+- give egui the system's light or dark setting (`RawInput::system_theme`) at start, so Match the system is right from the first frame;
+- if it draws only when something happens, wake the window from `Context::set_request_repaint_callback`, so the update offer shows when it changes.
 
 A browser has no files: use `ThemeButton::with_store` and keep the choice where the app keeps the rest.
 

@@ -22,6 +22,7 @@
 //!
 //! - `egui_theme`: the same themes and the same saved choice.
 //! - `egui_theme_button`: the same button and list.
+//! - `egui_update`: the same update offer.
 
 #[cfg(any(feature = "gpui", feature = "egui"))]
 mod choice;
@@ -29,6 +30,8 @@ mod choice;
 pub mod egui_theme;
 #[cfg(feature = "egui")]
 pub mod egui_theme_button;
+#[cfg(feature = "egui")]
+pub mod egui_update;
 #[cfg(any(feature = "gpui", feature = "egui"))]
 mod list;
 #[cfg(feature = "gpui")]
